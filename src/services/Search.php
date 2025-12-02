@@ -251,7 +251,7 @@ class Search extends Component
 
             // get a lock on the job and make sure it still exists && is pending
             $mutex = Craft::$app->getMutex();
-            $lockName = "searchqueue:$jobId";
+            $lockName = "element:$element->id";
 
             if ($mutex->acquire($lockName)) {
                 try {
@@ -302,28 +302,15 @@ class Search extends Component
         // get a lock on the job and then mark it as reserved,
         // so there's no chance another process reserves it/modifies it, overlapping with this one
         $mutex = Craft::$app->getMutex();
-        $lockName = "searchqueue:$jobId";
+        $lockName = "element:$elementId";
         if (!$mutex->acquire($lockName, 5)) {
             throw new Exception("Unable to acquire a mutex lock for search queue job $jobId");
         }
 
         try {
-            for ($try = 0; $try < 3; $try++) {
-                try {
-                    if (!Db::update(Table::SEARCHINDEXQUEUE, ['reserved' => true], ['id' => $jobId])) {
-                        // another process must be handling the same job
-                        return;
-                    }
-                    break;
-                } catch (DbException $e) {
-                    if (str_contains($e->getPrevious()?->getMessage(), 'deadlock')) {
-                        // A gap lock was probably hit. Try again in one second
-                        // https://github.com/craftcms/cms/issues/17318
-                        sleep(1);
-                    } else {
-                        throw $e;
-                    }
-                }
+            if (!Db::update(Table::SEARCHINDEXQUEUE, ['reserved' => true], ['id' => $jobId])) {
+                // another process must be handling the same job
+                return;
             }
         } finally {
             $mutex->release($lockName);
