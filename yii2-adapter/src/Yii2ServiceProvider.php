@@ -93,6 +93,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Str;
+use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use CraftCms\Yii2Adapter\Console\AddCategoriesSupportCommand;
 use CraftCms\Yii2Adapter\Console\AddGlobalSetsSupportCommand;
 use CraftCms\Yii2Adapter\Console\AddTagsSupportCommand;
@@ -118,6 +119,7 @@ use RuntimeException;
 use Symfony\Component\Finder\Finder;
 use yii\base\Event as YiiEvent;
 use yii\BaseYii;
+use yii\caching\TagDependency as YiiTagDependency;
 use Yiisoft\Translator\CategorySource;
 use Yiisoft\Translator\IntlMessageFormatter;
 use Yiisoft\Translator\Message\Php\MessageSource;
@@ -527,6 +529,10 @@ class Yii2ServiceProvider extends ServiceProvider
 
         Event::listen(Logout::class, function() {
             app('Craft')->getUser()->setIdentity(null);
+        });
+
+        Event::listen(TagsInvalidated::class, function(TagsInvalidated $event) {
+            YiiTagDependency::invalidate(Craft::$app->getCache(), $event->tags);
         });
 
         /**
