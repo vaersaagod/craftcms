@@ -54,7 +54,6 @@ use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTime;
-use DateTimeZone;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -182,9 +181,7 @@ final class Users
             // Fetch from the DB
             $userModel = $this->getUserModelById($user->id);
             $user->verificationCode = $userModel->verificationCode;
-            $user->verificationCodeIssuedDate = $userModel->verificationCodeIssuedDate
-                ? new DateTime($userModel->verificationCodeIssuedDate, new DateTimeZone('UTC'))
-                : null;
+            $user->verificationCodeIssuedDate = $userModel->verificationCodeIssuedDate?->setTimezone('UTC')->toDateTime();
 
             if (! $user->verificationCode || ! $user->verificationCodeIssuedDate) {
                 return false;
