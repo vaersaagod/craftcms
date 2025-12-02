@@ -41,12 +41,33 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Events\ActivatingUser;
+use CraftCms\Cms\User\Events\AssigningUserToDefaultGroups;
+use CraftCms\Cms\User\Events\AssigningUserToGroups;
+use CraftCms\Cms\User\Events\DeactivatingUser;
+use CraftCms\Cms\User\Events\DefineDefaultUserGroups;
+use CraftCms\Cms\User\Events\DeletingUserPhoto;
+use CraftCms\Cms\User\Events\SavingUserPhoto;
+use CraftCms\Cms\User\Events\SuspendingUser;
+use CraftCms\Cms\User\Events\UnlockingUser;
+use CraftCms\Cms\User\Events\UnsuspendingUser;
+use CraftCms\Cms\User\Events\UserActivated;
+use CraftCms\Cms\User\Events\UserAssignedToDefaultGroups;
+use CraftCms\Cms\User\Events\UserAssignedToGroups;
+use CraftCms\Cms\User\Events\UserDeactivated;
+use CraftCms\Cms\User\Events\UserLocked;
+use CraftCms\Cms\User\Events\UserPhotoDeleted;
+use CraftCms\Cms\User\Events\UserPhotoSaved;
+use CraftCms\Cms\User\Events\UserSuspended;
+use CraftCms\Cms\User\Events\UserUnlocked;
+use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTime;
 use DateTimeZone;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Throwable;
 use yii\base\Component;
 use yii\base\Exception;
@@ -1733,5 +1754,170 @@ class Users extends Component
     private function invalidateIndexCaches(): void
     {
         TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+    }
+
+    public static function registerEvents(): void
+    {
+        Event::listen(SavingUserPhoto::class, function(SavingUserPhoto $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_SAVE_USER_PHOTO)) {
+                $yiiEvent = new UserPhotoEvent([
+                    'user' => new User($event->user->toArray()),
+                    'photoId' => $event->photoId,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_BEFORE_SAVE_USER_PHOTO, $yiiEvent);
+
+                $event->photoId = $yiiEvent->photoId;
+            }
+        });
+
+        Event::listen(UserPhotoSaved::class, function(UserPhotoSaved $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_PHOTO)) {
+                $yiiEvent = new UserPhotoEvent([
+                    'user' => new User($event->user->toArray()),
+                    'photoId' => $event->photoId,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_AFTER_SAVE_USER_PHOTO, $yiiEvent);
+            }
+        });
+
+        Event::listen(DeletingUserPhoto::class, function(DeletingUserPhoto $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_DELETE_USER_PHOTO)) {
+                $yiiEvent = new UserPhotoEvent([
+                    'user' => new User($event->user->toArray()),
+                    'photoId' => $event->photoId,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_BEFORE_DELETE_USER_PHOTO, $yiiEvent);
+            }
+        });
+
+        Event::listen(UserPhotoDeleted::class, function(UserPhotoDeleted $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_DELETE_USER_PHOTO)) {
+                $yiiEvent = new UserPhotoEvent([
+                    'user' => new User($event->user->toArray()),
+                    'photoId' => $event->photoId,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_AFTER_DELETE_USER_PHOTO, $yiiEvent);
+            }
+        });
+
+        foreach ([
+             UnlockingUser::class => self::EVENT_BEFORE_UNLOCK_USER,
+             ActivatingUser::class => self::EVENT_BEFORE_ACTIVATE_USER,
+             DeactivatingUser::class => self::EVENT_BEFORE_DEACTIVATE_USER,
+             SuspendingUser::class => self::EVENT_BEFORE_SUSPEND_USER,
+             UnsuspendingUser::class => self::EVENT_BEFORE_UNSUSPEND_USER,
+         ] as $new => $old) {
+            Event::listen($new, function($event) use ($old) {
+                if (Craft::$app->getUsers()->hasEventHandlers($old)) {
+                    $yiiEvent = new UserEvent([
+                        'user' => new User($event->user->toArray()),
+                    ]);
+
+                    Craft::$app->getUsers()->trigger($old, $yiiEvent);
+
+                    $event->isValid = $yiiEvent->isValid;
+                }
+            });
+        }
+
+        foreach ([
+             UserLocked::class => self::EVENT_AFTER_LOCK_USER,
+             UserActivated::class => self::EVENT_AFTER_ACTIVATE_USER,
+             UserDeactivated::class => self::EVENT_AFTER_DEACTIVATE_USER,
+             UserUnlocked::class => self::EVENT_AFTER_UNLOCK_USER,
+             UserSuspended::class => self::EVENT_AFTER_SUSPEND_USER,
+             UserUnsuspended::class => self::EVENT_AFTER_UNSUSPEND_USER,
+        ] as $new => $old) {
+            Event::listen($new, function($event) use ($old) {
+                if (Craft::$app->getUsers()->hasEventHandlers($old)) {
+                    $yiiEvent = new UserEvent([
+                        'user' => new User($event->user->toArray()),
+                    ]);
+
+                    Craft::$app->getUsers()->trigger($old, $yiiEvent);
+                }
+            });
+        }
+
+        Event::listen(AssigningUserToGroups::class, function(AssigningUserToGroups $event) {
+            // Fire a 'beforeAssignUserToGroups' event
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_GROUPS)) {
+                $yiiEvent = new UserGroupsAssignEvent([
+                    'userId' => $event->userId,
+                    'groupIds' => $event->groupIds,
+                    'removedGroupIds' => $event->removedGroupIds,
+                    'newGroupIds' => $event->newGroupIds,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_BEFORE_ASSIGN_USER_TO_GROUPS, $yiiEvent);
+
+                $event->isValid = $yiiEvent->isValid;
+                $event->removedGroupIds = $yiiEvent->removedGroupIds;
+                $event->newGroupIds = $yiiEvent->newGroupIds;
+            }
+        });
+
+        Event::listen(UserAssignedToGroups::class, function(UserAssignedToGroups $event) {
+            // Fire a 'beforeAssignUserToGroups' event
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_AFTER_ASSIGN_USER_TO_GROUPS)) {
+                $yiiEvent = new UserGroupsAssignEvent([
+                    'userId' => $event->userId,
+                    'groupIds' => $event->groupIds,
+                    'removedGroupIds' => $event->removedGroupIds,
+                    'newGroupIds' => $event->newGroupIds,
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_AFTER_ASSIGN_USER_TO_GROUPS, $yiiEvent);
+            }
+        });
+
+        Event::listen(DefineDefaultUserGroups::class, function(DefineUserGroupsEvent $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_DEFINE_DEFAULT_USER_GROUPS)) {
+                $yiiEvent = new DefineUserGroupsEvent([
+                    'user' => new User($event->user->toArray()),
+                    'userGroups' => array_map(function(\CraftCms\Cms\User\Data\UserGroup $userGroupData) {
+                        return new UserGroup($userGroupData->getConfig());
+                    }, $event->userGroups),
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_DEFINE_DEFAULT_USER_GROUPS, $yiiEvent);
+
+                $event->userGroups = array_map(function(UserGroup $group) {
+                    return \CraftCms\Cms\User\Data\UserGroup::from($group->toArray());
+                }, $yiiEvent->userGroups);
+            }
+        });
+
+        Event::listen(AssigningUserToDefaultGroups::class, function(AssigningUserToDefaultGroups $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP)) {
+                $yiiEvent = new UserAssignGroupEvent([
+                    'user' => new User($event->user->toArray()),
+                    'userGroups' => array_map(function(\CraftCms\Cms\User\Data\UserGroup $userGroupData) {
+                        return new UserGroup($userGroupData->getConfig());
+                    }, $event->userGroups),
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP, $yiiEvent);
+
+                $event->isValid = $yiiEvent->isValid;
+            }
+        });
+
+        Event::listen(UserAssignedToDefaultGroups::class, function(UserAssignedToDefaultGroups $event) {
+            if (Craft::$app->getUsers()->hasEventHandlers(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP)) {
+                $yiiEvent = new UserAssignGroupEvent([
+                    'user' => new User($event->user->toArray()),
+                    'userGroups' => array_map(function(\CraftCms\Cms\User\Data\UserGroup $userGroupData) {
+                        return new UserGroup($userGroupData->getConfig());
+                    }, $event->userGroups),
+                ]);
+
+                Craft::$app->getUsers()->trigger(self::EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP, $yiiEvent);
+            }
+        });
     }
 }
