@@ -6,9 +6,7 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Element\Elements\User;
 
-final class UserDeactivated
-{
-    public function __construct(
-        public User $user,
-    ) {}
-}
+/**
+ * @event UserDeactivated The event that is triggered after a user is deactivated.
+ */
+final class UserDeactivated extends UserEvent {}

@@ -6,6 +6,11 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Element\Elements\User;
 
+/**
+ * @event DefineDefaultUserGroups The event that is triggered when defining the default user groups to assign to a publicly-registered user.
+ *
+ * {@see \CraftCms\Cms\User\Users::getDefaultUserGroups()}
+ */
 final class DefineDefaultUserGroups
 {
     public function __construct(

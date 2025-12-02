@@ -1811,7 +1811,7 @@ class Users extends Component
              SuspendingUser::class => self::EVENT_BEFORE_SUSPEND_USER,
              UnsuspendingUser::class => self::EVENT_BEFORE_UNSUSPEND_USER,
          ] as $new => $old) {
-            Event::listen($new, function($event) use ($old) {
+            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => new User($event->user->toArray()),
@@ -1819,6 +1819,7 @@ class Users extends Component
 
                     Craft::$app->getUsers()->trigger($old, $yiiEvent);
 
+                    /** @var \CraftCms\Cms\Shared\Concerns\ValidatableEvent $event */
                     $event->isValid = $yiiEvent->isValid;
                 }
             });
@@ -1832,7 +1833,7 @@ class Users extends Component
              UserSuspended::class => self::EVENT_AFTER_SUSPEND_USER,
              UserUnsuspended::class => self::EVENT_AFTER_UNSUSPEND_USER,
         ] as $new => $old) {
-            Event::listen($new, function($event) use ($old) {
+            Event::listen($new, function(\CraftCms\Cms\User\Events\UserEvent $event) use ($old) {
                 if (Craft::$app->getUsers()->hasEventHandlers($old)) {
                     $yiiEvent = new UserEvent([
                         'user' => new User($event->user->toArray()),

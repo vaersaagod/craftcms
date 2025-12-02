@@ -6,6 +6,9 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Element\Elements\User;
 
+/**
+ * @event UserPhotoDeleted The event that is triggered after a user photo is deleted.
+ */
 final class UserPhotoDeleted
 {
     public function __construct(

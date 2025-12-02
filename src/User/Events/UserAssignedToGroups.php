@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\User\Events;
 
+/**
+ * @event UserAssignedToGroups The event that is triggered after a user is assigned to some user groups.
+ */
 final class UserAssignedToGroups
 {
     public function __construct(

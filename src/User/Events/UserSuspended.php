@@ -6,9 +6,7 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Element\Elements\User;
 
-final class UserSuspended
-{
-    public function __construct(
-        public User $user,
-    ) {}
-}
+/**
+ * @event UserSuspended The event that is triggered after a user is suspended.
+ */
+final class UserSuspended extends UserEvent {}

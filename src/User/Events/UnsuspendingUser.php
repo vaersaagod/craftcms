@@ -7,11 +7,12 @@ namespace CraftCms\Cms\User\Events;
 use CraftCms\Cms\Element\Elements\User;
 use CraftCms\Cms\Shared\Concerns\ValidatableEvent;
 
-final class UnsuspendingUser
+/**
+ * @event UnsuspendingUser The event that is triggered before a user is unsuspended.
+ *
+ * You may set [[$isValid]] to `false` to prevent the user from getting unsuspended.
+ */
+final class UnsuspendingUser extends UserEvent
 {
     use ValidatableEvent;
-
-    public function __construct(
-        public User $user,
-    ) {}
 }

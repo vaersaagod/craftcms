@@ -6,16 +6,10 @@ namespace CraftCms\Cms\User;
 
 use Craft;
 use craft\elements\Asset;
-use craft\elements\db\UserQuery;
 use craft\errors\ImageException;
 use craft\errors\InvalidElementException;
 use craft\errors\InvalidSubpathException;
 use craft\errors\VolumeException;
-use craft\events\DefineUserGroupsEvent;
-use craft\events\UserAssignGroupEvent;
-use craft\events\UserEvent;
-use craft\events\UserGroupsAssignEvent;
-use craft\events\UserPhotoEvent;
 use craft\helpers\Assets as AssetsHelper;
 use craft\helpers\Db as DbHelper;
 use craft\helpers\FileHelper;
@@ -26,6 +20,7 @@ use craft\models\FieldLayout;
 use craft\models\Volume;
 use craft\web\Request;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Queries\UserQuery;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements\User;
@@ -77,135 +72,14 @@ use function CraftCms\Cms\t;
 final class Users
 {
     /**
-     * @event UserEvent The event that is triggered before a user’s email is verified.
-     */
-    public const string EVENT_BEFORE_VERIFY_EMAIL = 'beforeVerifyEmail';
-
-    /**
-     * @event UserEvent The event that is triggered after a user’s email is verified.
-     */
-    public const string EVENT_AFTER_VERIFY_EMAIL = 'afterVerifyEmail';
-
-    /**
-     * @event UserEvent The event that is triggered before a user is activated.
+     * @var array Cached user preferences.
      *
-     * You may set [[\craft\events\CancelableEvent::$isValid]] to `false` to prevent the user from getting activated.
+     * @see getUserPreferences()
      */
-    public const string EVENT_BEFORE_ACTIVATE_USER = 'beforeActivateUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is activated.
-     */
-    public const string EVENT_AFTER_ACTIVATE_USER = 'afterActivateUser';
-
-    /**
-     * @event UserEvent The event that is triggered before a user is deactivated.
-     *
-     * You may set [[UserEvent::isValid]] to `false` to prevent the user from getting deactivated.
-     */
-    public const string EVENT_BEFORE_DEACTIVATE_USER = 'beforeDeactivateUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is deactivated.
-     */
-    public const string EVENT_AFTER_DEACTIVATE_USER = 'afterDeactivateUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is locked.
-     */
-    public const string EVENT_AFTER_LOCK_USER = 'afterLockUser';
-
-    /**
-     * @event UserEvent The event that is triggered before a user is unlocked.
-     *
-     * You may set [[\craft\events\CancelableEvent::$isValid]] to `false` to prevent the user from getting unlocked.
-     */
-    public const string EVENT_BEFORE_UNLOCK_USER = 'beforeUnlockUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is unlocked.
-     */
-    public const string EVENT_AFTER_UNLOCK_USER = 'afterUnlockUser';
-
-    /**
-     * @event UserEvent The event that is triggered before a user is suspended.
-     *
-     * You may set [[\craft\events\CancelableEvent::$isValid]] to `false` to prevent the user from getting suspended.
-     */
-    public const string EVENT_BEFORE_SUSPEND_USER = 'beforeSuspendUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is suspended.
-     */
-    public const string EVENT_AFTER_SUSPEND_USER = 'afterSuspendUser';
-
-    /**
-     * @event UserEvent The event that is triggered before a user is unsuspended.
-     *
-     * You may set [[\craft\events\CancelableEvent::isValid]] to `false` to prevent the user from getting unsuspended.
-     */
-    public const string EVENT_BEFORE_UNSUSPEND_USER = 'beforeUnsuspendUser';
-
-    /**
-     * @event UserEvent The event that is triggered after a user is unsuspended.
-     */
-    public const string EVENT_AFTER_UNSUSPEND_USER = 'afterUnsuspendUser';
-
-    /**
-     * @event UserGroupsAssignEvent The event that is triggered before a user is assigned to some user groups.
-     *
-     * You may set [[\craft\events\CancelableEvent::$isValid]] to `false` to prevent the user from getting assigned to the groups.
-     */
-    public const string EVENT_BEFORE_ASSIGN_USER_TO_GROUPS = 'beforeAssignUserToGroups';
-
-    /**
-     * @event UserGroupsAssignEvent The event that is triggered after a user is assigned to some user groups.
-     */
-    public const string EVENT_AFTER_ASSIGN_USER_TO_GROUPS = 'afterAssignUserToGroups';
-
-    /**
-     * @event DefineUserGroupsEvent The event that is triggered when defining the default user groups to assign to a publicly-registered user.
-     *
-     * @see getDefaultUserGroups()
-     */
-    public const string EVENT_DEFINE_DEFAULT_USER_GROUPS = 'defineDefaultUserGroups';
-
-    /**
-     * @event UserAssignGroupEvent The event that is triggered before a user is assigned to the default user group.
-     *
-     * You may set [[\craft\events\CancelableEvent::$isValid]] to `false` to prevent the user from getting assigned to the default
-     * user group.
-     */
-    public const string EVENT_BEFORE_ASSIGN_USER_TO_DEFAULT_GROUP = 'beforeAssignUserToDefaultGroup';
-
-    /**
-     * @event UserAssignGroupEvent The event that is triggered after a user is assigned to the default user group.
-     */
-    public const string EVENT_AFTER_ASSIGN_USER_TO_DEFAULT_GROUP = 'afterAssignUserToDefaultGroup';
-
-    /**
-     * @event UserPhotoEvent The event that is triggered before a user photo is saved.
-     */
-    public const string EVENT_BEFORE_SAVE_USER_PHOTO = 'beforeSaveUserPhoto';
-
-    /**
-     * @event UserPhotoEvent The event that is triggered after a user photo is saved.
-     */
-    public const string EVENT_AFTER_SAVE_USER_PHOTO = 'afterSaveUserPhoto';
-
-    /**
-     * @event UserPhotoEvent The event that is triggered before a user photo is deleted.
-     */
-    public const string EVENT_BEFORE_DELETE_USER_PHOTO = 'beforeDeleteUserPhoto';
-
-    /**
-     * @event UserPhotoEvent The event that is triggered after a user photo is deleted.
-     */
-    public const string EVENT_AFTER_DELETE_USER_PHOTO = 'beforeDeleteUserPhoto';
+    private array $userPreferences = [];
 
     /**
      * Returns a user by an email address, creating one if none already exists.
-     *
      *
      * @throws InvalidArgumentException if `$email` is invalid
      * @throws Exception if the user couldn’t be saved for some unexpected reason
@@ -235,13 +109,6 @@ final class Users
 
         return $user;
     }
-
-    /**
-     * @var array Cached user preferences.
-     *
-     * @see getUserPreferences()
-     */
-    private array $userPreferences = [];
 
     /**
      * Returns a user by their ID.

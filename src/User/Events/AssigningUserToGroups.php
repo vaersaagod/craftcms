@@ -6,6 +6,11 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Shared\Concerns\ValidatableEvent;
 
+/**
+ * @event AssigningUserToGroups The event that is triggered before a user is assigned to some user groups.
+ *
+ * You may set [[$isValid]] to `false` to prevent the user from getting assigned to the groups.
+ */
 final class AssigningUserToGroups
 {
     use ValidatableEvent;

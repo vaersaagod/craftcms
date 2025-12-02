@@ -6,9 +6,7 @@ namespace CraftCms\Cms\User\Events;
 
 use CraftCms\Cms\Element\Elements\User;
 
-final class UserLocked
-{
-    public function __construct(
-        public User $user,
-    ) {}
-}
+/**
+ * @event UserLocked The event that is triggered after a user is locked.
+ */
+final class UserLocked extends UserEvent {}
