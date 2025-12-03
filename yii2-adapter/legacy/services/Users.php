@@ -23,6 +23,7 @@ use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Users as UsersFacade;
+use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Events\ActivatingUser;
 use CraftCms\Cms\User\Events\AssigningUserToDefaultGroups;
 use CraftCms\Cms\User\Events\AssigningUserToGroups;
@@ -200,7 +201,9 @@ class Users extends Component
             return null;
         }
 
-        return new User(Arr::except($user->toArray(), [
+        $legacy = new User();
+
+        $data = Arr::except($user->toArray(), [
             'cpEditUrl',
             'isDraft',
             'isRevision',
@@ -213,7 +216,15 @@ class Users extends Component
             'isCurrent',
             'preferredLanguage',
             'remainingCooldownTime',
-        ]));
+        ]);
+
+        Typecast::properties(User::class, $data);
+
+        foreach ($data as $attribute => $value) {
+            $legacy->{$attribute} = $value;
+        }
+
+        return $legacy;
     }
 
     /**
@@ -227,7 +238,9 @@ class Users extends Component
             return null;
         }
 
-        return new \CraftCms\Cms\User\Elements\User(Arr::except($user->toArray(), [
+        $new = new \CraftCms\Cms\User\Elements\User();
+
+        $data = Arr::except($user->toArray(), [
             'cpEditUrl',
             'isDraft',
             'isRevision',
@@ -240,7 +253,15 @@ class Users extends Component
             'isCurrent',
             'preferredLanguage',
             'remainingCooldownTime',
-        ]));
+        ]);
+
+        Typecast::properties(\CraftCms\Cms\User\Elements\User::class, $data);
+
+        foreach ($data as $attribute => $value) {
+            $new->{$attribute} = $value;
+        }
+
+        return $new;
     }
 
     /**
