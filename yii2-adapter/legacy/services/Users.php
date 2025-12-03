@@ -194,7 +194,7 @@ class Users extends Component
      */
     public const EVENT_AFTER_DELETE_USER_PHOTO = 'beforeDeleteUserPhoto';
 
-    private function userToLegacyUser(?\CraftCms\Cms\Element\Elements\User $user): ?User
+    private function userToLegacyUser(?\CraftCms\Cms\User\Elements\User $user): ?User
     {
         if (!$user) {
             return null;
@@ -216,13 +216,18 @@ class Users extends Component
         ]));
     }
 
-    private function legacyUserToUser(?User $user): ?\CraftCms\Cms\Element\Elements\User
+    /**
+     * @param \craft\elements\User|null $user
+     *
+     * @return ($user is null ? null : \CraftCms\Cms\User\Elements\User)
+     */
+    private function legacyUserToUser(?User $user): ?\CraftCms\Cms\User\Elements\User
     {
         if (!$user) {
             return null;
         }
 
-        return new \CraftCms\Cms\Element\Elements\User(Arr::except($user->toArray(), [
+        return new \CraftCms\Cms\User\Elements\User(Arr::except($user->toArray(), [
             'cpEditUrl',
             'isDraft',
             'isRevision',
@@ -367,7 +372,15 @@ class Users extends Component
      */
     public function sendActivationEmail(User $user): bool
     {
-        return UsersFacade::sendActivationEmail($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::sendActivationEmail($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -382,7 +395,15 @@ class Users extends Component
      */
     public function sendNewEmailVerifyEmail(User $user): bool
     {
-        return UsersFacade::sendNewEmailVerifyEmail($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::sendNewEmailVerifyEmail($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -397,7 +418,15 @@ class Users extends Component
      */
     public function sendPasswordResetEmail(User $user): bool
     {
-        return UsersFacade::sendPasswordResetEmail($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::sendPasswordResetEmail($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -410,7 +439,15 @@ class Users extends Component
      */
     public function getActivationUrl(User $user): string
     {
-        return UsersFacade::getActivationUrl($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::getActivationUrl($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -423,7 +460,15 @@ class Users extends Component
      */
     public function getEmailVerifyUrl(User $user): string
     {
-        return UsersFacade::getEmailVerifyUrl($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::getEmailVerifyUrl($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -436,7 +481,15 @@ class Users extends Component
      */
     public function getPasswordResetUrl(User $user): string
     {
-        return UsersFacade::getPasswordResetUrl($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::getPasswordResetUrl($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -449,7 +502,15 @@ class Users extends Component
      */
     public function removeCredentials(User $user): void
     {
-        UsersFacade::removeCredentials($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::removeCredentials($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -530,7 +591,15 @@ class Users extends Component
      */
     public function activateUser(User $user): void
     {
-        UsersFacade::activateUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::activateUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -544,7 +613,15 @@ class Users extends Component
      */
     public function deactivateUser(User $user): void
     {
-        UsersFacade::deactivateUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::deactivateUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -557,7 +634,15 @@ class Users extends Component
      */
     public function verifyEmailForUser(User $user): void
     {
-        UsersFacade::verifyEmailForUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::verifyEmailForUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -569,7 +654,15 @@ class Users extends Component
      */
     public function unlockUser(User $user): void
     {
-        UsersFacade::unlockUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::unlockUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -581,7 +674,15 @@ class Users extends Component
      */
     public function suspendUser(User $user): void
     {
-        UsersFacade::suspendUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::suspendUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -593,7 +694,15 @@ class Users extends Component
      */
     public function unsuspendUser(User $user): void
     {
-        UsersFacade::unsuspendUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            UsersFacade::unsuspendUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**
@@ -642,7 +751,15 @@ class Users extends Component
      */
     public function setVerificationCodeOnUser(User $user): string
     {
-        return UsersFacade::setVerificationCodeOnUser($this->legacyUserToUser($user));
+        try {
+            $newUser = $this->legacyUserToUser($user);
+
+            return UsersFacade::setVerificationCodeOnUser($newUser);
+        } catch (InvalidElementException $e) {
+            $user->addErrors($newUser->getErrors());
+
+            throw $e;
+        }
     }
 
     /**

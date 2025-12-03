@@ -66,21 +66,13 @@ test('require2fa only gets saved when above team edition', function () {
 test('user settings only get saved when above pro edition', function (string $property, mixed $default, mixed $value) {
     Edition::set(Edition::Team);
 
-    if ($default) {
-        expect(ProjectConfig::get("users.$property"))->toBeTruthy();
-    } else {
-        expect(ProjectConfig::get("users.$property"))->toBeFalsy();
-    }
+    $current = ProjectConfig::get("users.$property");
 
     post(action([UserSettingsController::class, 'store'], [
         $property => $value,
     ]))->assertRedirectBack();
 
-    if ($default) {
-        expect(ProjectConfig::get("users.$property"))->toBeTruthy();
-    } else {
-        expect(ProjectConfig::get("users.$property"))->toBeFalsy();
-    }
+    expect(ProjectConfig::get("users.$property"))->toBe($current);
 
     Edition::set(Edition::Pro);
 
