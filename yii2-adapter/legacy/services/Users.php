@@ -194,7 +194,7 @@ class Users extends Component
      */
     public const EVENT_AFTER_DELETE_USER_PHOTO = 'beforeDeleteUserPhoto';
 
-    private function userToLegacyUserElement(?\CraftCms\Cms\Element\Elements\User $user): ?User
+    private function userToLegacyUser(?\CraftCms\Cms\Element\Elements\User $user): ?User
     {
         if (!$user) {
             return null;
@@ -250,7 +250,7 @@ class Users extends Component
      */
     public function ensureUserByEmail(string $email): User
     {
-        return $this->userToLegacyUserElement(UsersFacade::ensureUserByEmail($email));
+        return $this->userToLegacyUser(UsersFacade::ensureUserByEmail($email));
     }
 
     /**
@@ -266,7 +266,7 @@ class Users extends Component
      */
     public function getUserById(int $userId): ?User
     {
-        return $this->userToLegacyUserElement(UsersFacade::getUserById($userId));
+        return $this->userToLegacyUser(UsersFacade::getUserById($userId));
     }
 
     /**
@@ -282,7 +282,7 @@ class Users extends Component
      */
     public function getUserByUsernameOrEmail(string $usernameOrEmail): ?User
     {
-        return $this->userToLegacyUserElement(UsersFacade::getUserByUsernameOrEmail($usernameOrEmail));
+        return $this->userToLegacyUser(UsersFacade::getUserByUsernameOrEmail($usernameOrEmail));
     }
 
     /**
@@ -298,7 +298,7 @@ class Users extends Component
      */
     public function getUserByUid(string $uid): ?User
     {
-        return $this->userToLegacyUserElement(UsersFacade::getUserByUid($uid));
+        return $this->userToLegacyUser(UsersFacade::getUserByUid($uid));
     }
 
     /**

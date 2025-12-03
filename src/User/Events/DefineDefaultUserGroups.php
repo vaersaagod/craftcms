@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\User\Events;
 
-use CraftCms\Cms\Element\Elements\User;
+use CraftCms\Cms\User\Elements\User;
 
 /**
  * @event DefineDefaultUserGroups The event that is triggered when defining the default user groups to assign to a publicly-registered user.

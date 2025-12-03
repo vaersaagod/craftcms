@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\User\Events;
 
-use CraftCms\Cms\Element\Elements\User;
+use CraftCms\Cms\User\Elements\User;
 
 /**
  * @event SavingUserPhoto The event that is triggered before a user photo is saved.
