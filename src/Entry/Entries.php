@@ -6,9 +6,9 @@ namespace CraftCms\Cms\Entry;
 
 use Craft;
 use craft\base\Element;
-use craft\errors\InvalidElementException;
 use craft\errors\UnsupportedSiteException;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Events\EntryMovedToSection;
 use CraftCms\Cms\Entry\Events\MovingEntryToSection;
